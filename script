@@ -1,0 +1,221 @@
+-- [[ Touch Fling v5.3 - Максимальная сила ]]
+local CoreGui = game:GetService("CoreGui")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "GeassTouchFlingV5"
+local success, _ = pcall(function()
+    ScreenGui.Parent = CoreGui
+end)
+if not success then
+    ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+end
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Parent = ScreenGui
+MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+MainFrame.Position = UDim2.new(0.5, -85, 0.3, 0)
+MainFrame.Size = UDim2.new(0, 170, 0, 105)
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.ClipsDescendants = true
+
+local UICornerMain = Instance.new("UICorner")
+UICornerMain.CornerRadius = UDim.new(0, 10)
+UICornerMain.Parent = MainFrame
+
+-- Шапка
+local Header = Instance.new("Frame")
+Header.Parent = MainFrame
+Header.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
+Header.Size = UDim2.new(1, 0, 0, 36)
+Header.Position = UDim2.new(0, 0, 0, 0)
+
+local HeaderCorner = Instance.new("UICorner")
+HeaderCorner.CornerRadius = UDim.new(0, 10)
+HeaderCorner.Parent = Header
+
+local Title = Instance.new("TextLabel")
+Title.Parent = Header
+Title.BackgroundTransparency = 1
+Title.Size = UDim2.new(1, -45, 1, 0)
+Title.Position = UDim2.new(0, 10, 0, 0)
+Title.Font = Enum.Font.GothamBold
+Title.Text = "telegram: @the_r1sen"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.TextSize = 12
+Title.TextXAlignment = Enum.TextXAlignment.Left
+
+-- Крестик закрытия
+local CloseButton = Instance.new("TextButton")
+CloseButton.Parent = Header
+CloseButton.BackgroundTransparency = 1
+CloseButton.Size = UDim2.new(0, 34, 0, 34)
+CloseButton.Position = UDim2.new(1, -37, 0.5, -17)
+CloseButton.Text = "✕"
+CloseButton.TextColor3 = Color3.fromRGB(255, 80, 80)
+CloseButton.TextSize = 26
+CloseButton.Font = Enum.Font.GothamBold
+
+-- Кнопка флинга
+local ToggleBtn = Instance.new("TextButton")
+ToggleBtn.Parent = MainFrame
+ToggleBtn.Position = UDim2.new(0, 8, 0, 42)
+ToggleBtn.Size = UDim2.new(1, -16, 0, 52)
+ToggleBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+ToggleBtn.Font = Enum.Font.GothamBold
+ToggleBtn.Text = "TOUCH FLING: OFF"
+ToggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+ToggleBtn.TextSize = 15
+
+local UICornerBtn = Instance.new("UICorner")
+UICornerBtn.CornerRadius = UDim.new(0, 9)
+UICornerBtn.Parent = ToggleBtn
+
+-- Ползунок размера
+local ResizeHandle = Instance.new("TextButton")
+ResizeHandle.Parent = MainFrame
+ResizeHandle.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+ResizeHandle.Size = UDim2.new(0, 22, 0, 22)
+ResizeHandle.Position = UDim2.new(1, -24, 1, -24)
+ResizeHandle.Text = "↘"
+ResizeHandle.TextColor3 = Color3.fromRGB(0, 0, 0)
+ResizeHandle.Font = Enum.Font.GothamBold
+ResizeHandle.TextSize = 18
+
+local UICornerResize = Instance.new("UICorner")
+UICornerResize.CornerRadius = UDim.new(0, 5)
+UICornerResize.Parent = ResizeHandle
+
+-- === УСИЛЕННЫЙ ФЛИНГ ===
+local isEnabled = false
+local flingConnection = nil
+
+local function ToggleFling(bool)
+    if flingConnection then
+        flingConnection:Disconnect()
+        flingConnection = nil
+    end
+    if not bool then return end
+
+    local char = LocalPlayer.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+
+    flingConnection = RunService.Heartbeat:Connect(function()
+        if not isEnabled then return end
+        
+        local currentVel = root.Velocity
+        -- Увеличенная сила
+        root.Velocity = Vector3.new(
+            math.random(-250, 250), 
+            -45000,  -- ← Основное усиление
+            math.random(-250, 250)
+        )
+        
+        RunService.RenderStepped:Wait()
+        root.Velocity = currentVel
+    end)
+end
+
+ToggleBtn.MouseButton1Click:Connect(function()
+    isEnabled = not isEnabled
+    if isEnabled then
+        ToggleBtn.Text = "TOUCH FLING: ON"
+        ToggleBtn.BackgroundColor3 = Color3.fromRGB(40, 180, 40)
+        ToggleFling(true)
+    else
+        ToggleBtn.Text = "TOUCH FLING: OFF"
+        ToggleBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+        ToggleFling(false)
+    end
+end)
+
+-- Resize (только по кнопке)
+local resizing = false
+local lastMousePos = nil
+
+ResizeHandle.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        resizing = true
+        lastMousePos = UserInputService:GetMouseLocation()
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        resizing = false
+    end
+end)
+
+RunService.RenderStepped:Connect(function()
+    if not resizing or not lastMousePos then return end
+    local currentPos = UserInputService:GetMouseLocation()
+    local deltaX = currentPos.X - lastMousePos.X
+    local deltaY = currentPos.Y - lastMousePos.Y
+    
+    local newW = math.clamp(MainFrame.Size.X.Offset + deltaX, 150, 500)
+    local newH = math.clamp(MainFrame.Size.Y.Offset + deltaY, 100, 350)
+    
+    MainFrame.Size = UDim2.new(0, newW, 0, newH)
+    lastMousePos = currentPos
+end)
+
+-- Окно подтверждения
+local function CreateConfirmation()
+    local ConfirmFrame = Instance.new("Frame")
+    ConfirmFrame.Parent = ScreenGui
+    ConfirmFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+    ConfirmFrame.Size = UDim2.new(0, 240, 0, 120)
+    ConfirmFrame.Position = UDim2.new(0.5, -120, 0.5, -60)
+    ConfirmFrame.Active = false
+    ConfirmFrame.Draggable = false
+
+    local Corner = Instance.new("UICorner")
+    Corner.CornerRadius = UDim.new(0, 12)
+    Corner.Parent = ConfirmFrame
+
+    local Text = Instance.new("TextLabel")
+    Text.Parent = ConfirmFrame
+    Text.BackgroundTransparency = 1
+    Text.Size = UDim2.new(1, 0, 0.45, 0)
+    Text.Text = "Close window?"
+    Text.TextColor3 = Color3.fromRGB(255, 255, 255)
+    Text.TextSize = 17
+    Text.Font = Enum.Font.GothamBold
+
+    local Cancel = Instance.new("TextButton")
+    Cancel.Parent = ConfirmFrame
+    Cancel.BackgroundColor3 = Color3.fromRGB(180, 40, 40)
+    Cancel.Position = UDim2.new(0.08, 0, 0.55, 0)
+    Cancel.Size = UDim2.new(0.38, 0, 0.35, 0)
+    Cancel.Text = "CANCEL"
+    Cancel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    Cancel.Font = Enum.Font.GothamBold
+
+    local Ok = Instance.new("TextButton")
+    Ok.Parent = ConfirmFrame
+    Ok.BackgroundColor3 = Color3.fromRGB(40, 180, 40)
+    Ok.Position = UDim2.new(0.54, 0, 0.55, 0)
+    Ok.Size = UDim2.new(0.38, 0, 0.35, 0)
+    Ok.Text = "OK"
+    Ok.TextColor3 = Color3.fromRGB(255, 255, 255)
+    Ok.Font = Enum.Font.GothamBold
+
+    Cancel.MouseButton1Click:Connect(function() ConfirmFrame:Destroy() end)
+    Ok.MouseButton1Click:Connect(function() ScreenGui:Destroy() end)
+end
+
+CloseButton.MouseButton1Click:Connect(function()
+    CreateConfirmation()
+end)
+
+LocalPlayer.CharacterAdded:Connect(function()
+    task.wait(1.5)
+    if isEnabled then ToggleFling(true) end
+end)
+
+print("Geass Touch Fling v5.3 - Максимальная сила загружена")
